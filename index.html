@@ -24,6 +24,23 @@
     localStorage.setItem("habits2", JSON.stringify(habits));
   }
 
+  function streak(habit) {
+  let count = 0;
+  const day = new Date();
+
+  // if today isn't done yet, start counting from yesterday
+  if (habit.done[day.toLocaleDateString("en-CA")] !== true) {
+    day.setDate(day.getDate() - 1);
+  }
+
+  // keep going back while the day is ticked
+  while (habit.done[day.toLocaleDateString("en-CA")] === true) {
+    count++;
+    day.setDate(day.getDate() - 1);
+  }
+  return count;
+}
+
   function render() {
     const list = document.getElementById("list");
     list.innerHTML = "";
@@ -36,9 +53,10 @@
       box.onchange = function () {
         habit.done[today] = box.checked;
         save();
-      };
+        render();
+        };
 
-      li.append(box, " " + habit.name);
+      li.append(box, " " + habit.name + " 🔥 " + streak(habit));
       list.appendChild(li);
     });
   }
