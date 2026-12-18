@@ -16,26 +16,39 @@
 <ul id="list"></ul>
 
 <script>
-  // 1. Load saved habits (or start with an empty list)
-  let habits = JSON.parse(localStorage.getItem("habits")) || [];
+  let habits = JSON.parse(localStorage.getItem("habits2")) || [];
 
-  // 2. Show the habits on the page
+  const today = new Date().toLocaleDateString("en-CA");
+
+  function save() {
+    localStorage.setItem("habits2", JSON.stringify(habits));
+  }
+
   function render() {
     const list = document.getElementById("list");
     list.innerHTML = "";
-    habits.forEach(function (name) {
+    habits.forEach(function (habit) {
       const li = document.createElement("li");
-      li.textContent = name;
+
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = habit.done[today] === true;
+      box.onchange = function () {
+        habit.done[today] = box.checked;
+        save();
+      };
+
+      li.append(box, " " + habit.name);
       list.appendChild(li);
     });
   }
 
-  // 3. When "Add" is tapped: save the habit and show it
   document.getElementById("addBtn").onclick = function () {
     const input = document.getElementById("habitName");
     if (input.value.trim() === "") return;
-    habits.push(input.value.trim());
-    localStorage.setItem("habits", JSON.stringify(habits));
+
+    habits.push({ name: input.value.trim(), done: {} });
+    save();
     input.value = "";
     render();
   };
