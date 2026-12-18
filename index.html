@@ -25,6 +25,7 @@
 <input id="habitName" type="text" placeholder="New habit">
 <button id="addBtn">Add</button>
 
+<h2 id="overall"></h2>
 <ul id="list"></ul>
 
 <script>
@@ -53,27 +54,48 @@
   return count;
 }
 
-    function makeGrid(habit) {
+function makeGrid(habit) {
   const grid = document.createElement("div");
   grid.className = "grid";
 
-  const day = new Date();
-  day.setDate(day.getDate() - 83);   // 84 days = 12 weeks, starting 83 days ago
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-  for (let i = 0; i < 84; i++) {
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = new Date(year, month, d);
     const cell = document.createElement("div");
     cell.className = "cell";
-    if (habit.done[day.toLocaleDateString("en-CA")] === true) {
+    if (habit.done[date.toLocaleDateString("en-CA")] === true) {
       cell.classList.add("done");
     }
-    if (i === 0) cell.style.gridRowStart = day.getDay() + 1;
+    if (d === 1) cell.style.gridRowStart = date.getDay() + 1;
     grid.appendChild(cell);
-    day.setDate(day.getDate() + 1);   // move to the next day
   }
   return grid;
 }
 
+    function dayComplete(date) {
+  const key = date.toLocaleDateString("en-CA");
+  return habits.length > 0 && habits.every(function (h) {
+    return h.done[key] === true;
+  });
+}
+
+function overallStreak() {
+  let count = 0;
+  const day = new Date();
+  if (!dayComplete(day)) day.setDate(day.getDate() - 1);
+  while (dayComplete(day)) {
+    count++;
+    day.setDate(day.getDate() - 1);
+  }
+  return count;
+}
+
   function render() {
+  document.getElementById("overall").textContent = "🔥 " + overallStreak() + " day streak";
     const list = document.getElementById("list");
     list.innerHTML = "";
     habits.forEach(function (habit) {
@@ -90,7 +112,16 @@
 
       li.append(box, " " + habit.name + " 🔥 " + streak(habit));
       li.appendChild(makeGrid(habit));
-      list.appendChild(li);
+      const del = document.createElement("button");
+        del.textContent = "Delete";
+        del.onclick = function () {
+            if (confirm("Delete " + habit.name + "?")) {
+                habits = habits.filter(function (h) { return h !== habit; });
+        save();
+        render();
+        }
+    };
+        li.appendChild(del);
     });
   }
 
