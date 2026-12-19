@@ -2,141 +2,513 @@
 <html lang="en">
 
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Habits</title>
-  <style>
-  .grid {
-    display: grid;
-    grid-template-rows: repeat(7, 12px);
-    grid-auto-columns: 12px;
-    grid-auto-flow: column;
-    gap: 3px;
-    margin: 6px 0 16px;
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Habits">
+<meta name="theme-color" content="#F3F5FC">
+<title>Habits</title>
+
+<style>
+  :root {
+    --bg: #F3F5FC; --card: #FFFFFF; --ink: #1B2340; --mute: #8A93A8; --line: #E6EAF5;
+    --accent: #5B5CF0; --accent-soft: #ECECFE; --ok: #22B07D; --cell: #E9ECF6;
+    --shadow: 0 6px 20px rgba(60, 70, 140, .08);
+    color-scheme: light;
   }
-  .cell { background: #ebedf0; border-radius: 2px; }
-  .cell.done { background: #30a14e; }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0E1226; --card: #171C36; --ink: #EEF0FB; --mute: #8E97B5; --line: #262C4A;
+      --accent: #7C7DFF; --accent-soft: #232857; --ok: #35C998; --cell: #262C4A;
+      --shadow: none;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding-top: env(safe-area-inset-top);
+    -webkit-tap-highlight-color: transparent;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  h1, h2, h3, p { margin: 0; }
+  .muted { color: var(--mute); font-size: 14px; }
+  #app { max-width: 560px; margin: 0 auto; padding: 24px 20px 170px; }
+
+  /* hero */
+  .hero { margin-bottom: 20px; }
+  .hero .muted:first-child { font-size: 16px; }
+  .nameBtn { display: block; border: 0; background: none; padding: 0; margin: 2px 0 6px; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; text-align: left; }
+  .title { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 4px; }
+  .sub { margin-bottom: 20px; }
+
+  /* cards */
+  .card { background: var(--card); border-radius: 22px; padding: 18px; margin-bottom: 14px; box-shadow: var(--shadow); border: 1px solid var(--line); }
+  .progress { display: flex; align-items: center; gap: 18px; }
+  .ringWrap { position: relative; width: 88px; height: 88px; flex: none; }
+  .ring { width: 88px; height: 88px; }
+  .track { fill: none; stroke: var(--accent-soft); stroke-width: 8; }
+  .bar { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset .4s; }
+  .pct { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; font-weight: 800; }
+  .ptext h3 { font-size: 17px; margin-bottom: 4px; }
+  .streakCard { display: flex; align-items: center; gap: 14px; }
+  .flame { font-size: 32px; }
+  .streakCard h3 { font-size: 20px; }
+
+  .sectionHead { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 2px 10px; }
+  .sectionHead h2 { font-size: 18px; }
+  .link { border: 0; background: none; color: var(--accent); font-size: 14px; font-weight: 600; padding: 0; }
+
+  /* rows & check */
+  .row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .row .info { flex: 1; min-width: 0; }
+  .row h3, .habit h3 { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .check {
+    flex: none; width: 40px; height: 40px; border-radius: 50%;
+    border: 2px solid var(--accent); background: transparent; color: #fff; font-size: 20px; line-height: 1;
+    transition: background-color .15s, border-color .15s, transform .1s;
+  }
+  .check:active { transform: scale(.9); }
+  .check.on { background: var(--ok); border-color: var(--ok); }
+  .empty { color: var(--mute); text-align: center; padding: 28px 10px; line-height: 1.5; }
+
+  /* habit cards */
+  .habitTop { display: flex; align-items: center; gap: 14px; }
+  .habitTop .info { flex: 1; min-width: 0; }
+  .iconBtn { border: 0; background: none; color: var(--mute); font-size: 13px; padding: 6px; }
+  .monthLbl { margin: 16px 0 8px; font-size: 13px; font-weight: 600; color: var(--mute); }
+  .monthRow { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .grid { display: grid; grid-template-rows: repeat(7, 22px); grid-auto-columns: 22px; grid-auto-flow: column; gap: 5px; }
+  .cell { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: var(--cell); }
+  .cell.done { background: var(--ok); }
+  .cell.today { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .cell.future { opacity: .45; cursor: default; }
+  .stat { text-align: right; }
+  .stat b { display: block; font-size: 34px; line-height: 1; font-weight: 800; color: var(--accent); }
+  .stat span { font-size: 13px; color: var(--mute); }
+
+  /* goals */
+  .goal h3 { font-size: 16px; font-weight: 600; }
+  .goalTop { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .meter { height: 10px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; }
+  .meter i { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width .4s; }
+  .meter.full i { background: var(--ok); }
+  .goalFoot { display: flex; justify-content: space-between; margin-top: 8px; }
+
+  /* nav + fab */
+  nav {
+    position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around;
+    background: var(--card); border-top: 1px solid var(--line);
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  }
+  nav button { flex: 1; background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; color: var(--mute); padding: 6px 0; }
+  nav button.active { color: var(--accent); font-weight: 700; }
+  nav svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #fab {
+    position: fixed; right: 20px; bottom: calc(90px + env(safe-area-inset-bottom));
+    width: 58px; height: 58px; border-radius: 50%; border: 0; background: var(--accent); color: #fff;
+    font-size: 32px; line-height: 1; box-shadow: 0 8px 20px rgba(91, 92, 240, .45);
+  }
+  #fab:active { transform: scale(.94); }
+
+  /* dialogs */
+  dialog { width: min(92vw, 400px); border: 0; border-radius: 24px; padding: 22px; background: var(--card); color: var(--ink); }
+  dialog::backdrop { background: rgba(10, 14, 40, .5); }
+  dialog h2 { font-size: 20px; margin-bottom: 14px; }
+  dialog label { display: block; margin: 14px 0 6px; font-size: 14px; color: var(--mute); }
+  dialog input, dialog select {
+    width: 100%; padding: 13px; font: inherit; font-size: 17px; color: var(--ink);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 14px;
+  }
+  .actions { display: flex; gap: 10px; margin-top: 20px; }
+  .actions button { flex: 1; padding: 13px; border-radius: 14px; border: 1px solid var(--line); background: transparent; font-weight: 600; font-size: 16px; }
+  .actions .primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>
 </head>
 
 <body>
-  <h1>My habits</h1>
+<div id="app">
+  <section id="home" class="screen"></section>
+  <section id="habitsScreen" class="screen" hidden></section>
+  <section id="goalsScreen" class="screen" hidden></section>
+</div>
 
-<input id="habitName" type="text" placeholder="New habit">
-<button id="addBtn">Add</button>
+<button id="fab" aria-label="Add">+</button>
 
-<h2 id="overall"></h2>
-<ul id="list"></ul>
+<nav>
+  <button data-tab="home">
+    <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home
+  </button>
+  <button data-tab="habits">
+    <svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>Habits
+  </button>
+  <button data-tab="goals">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>Goals
+  </button>
+</nav>
+
+<dialog id="habitDlg">
+  <h2>New habit</h2>
+  <input id="habitName" type="text" maxlength="40" placeholder="e.g. Drink water" autocomplete="off">
+  <div class="actions">
+    <button id="habitCancel">Cancel</button>
+    <button id="habitSave" class="primary">Save</button>
+  </div>
+</dialog>
+
+<dialog id="goalDlg">
+  <h2>New goal</h2>
+  <label for="goalHabit">Habit</label>
+  <select id="goalHabit"></select>
+  <label for="goalTarget">Days to do it this month</label>
+  <input id="goalTarget" type="number" min="1" max="31" value="20" inputmode="numeric">
+  <div class="actions">
+    <button id="goalCancel">Cancel</button>
+    <button id="goalSave" class="primary">Save</button>
+  </div>
+</dialog>
 
 <script>
-  let habits = JSON.parse(localStorage.getItem("habits2")) || [];
+  // ---------- storage ----------
+  const $ = id => document.getElementById(id);
+  function load(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
+  }
+  let habits = load("habits2", []);
+  let goals = load("goals1", []);
+  let userName = localStorage.getItem("userName") || "";
+  let tab = "home";
 
-  const today = new Date().toLocaleDateString("en-CA");
+  // give older habits an id so goals can point at them
+  habits.forEach(function (h) {
+    if (!h.id) h.id = "h" + Date.now() + Math.random().toString(36).slice(2, 6);
+    if (!h.done) h.done = {};
+  });
 
   function save() {
     localStorage.setItem("habits2", JSON.stringify(habits));
+    localStorage.setItem("goals1", JSON.stringify(goals));
+  }
+  save();
+
+  // ---------- helpers ----------
+  const dateKey = d => d.toLocaleDateString("en-CA");
+  const todayKey = () => dateKey(new Date());
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
   }
 
-  function streak(habit) {
-  let count = 0;
-  const day = new Date();
-
-  // if today isn't done yet, start counting from yesterday
-  if (habit.done[day.toLocaleDateString("en-CA")] !== true) {
-    day.setDate(day.getDate() - 1);
+  function monthInfo() {
+    const n = new Date();
+    return { y: n.getFullYear(), m: n.getMonth(), days: new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate() };
   }
 
-  // keep going back while the day is ticked
-  while (habit.done[day.toLocaleDateString("en-CA")] === true) {
-    count++;
-    day.setDate(day.getDate() - 1);
-  }
-  return count;
-}
-
-function makeGrid(habit) {
-  const grid = document.createElement("div");
-  grid.className = "grid";
-
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-  for (let d = 1; d <= daysInMonth; d++) {
-    const date = new Date(year, month, d);
-    const cell = document.createElement("div");
-    cell.className = "cell";
-    if (habit.done[date.toLocaleDateString("en-CA")] === true) {
-      cell.classList.add("done");
+  function monthCount(habit) {
+    const mi = monthInfo();
+    let c = 0;
+    for (let d = 1; d <= mi.days; d++) {
+      if (habit.done[dateKey(new Date(mi.y, mi.m, d))] === true) c++;
     }
-    if (d === 1) cell.style.gridRowStart = date.getDay() + 1;
-    grid.appendChild(cell);
+    return c;
   }
-  return grid;
-}
 
-    function dayComplete(date) {
-  const key = date.toLocaleDateString("en-CA");
-  return habits.length > 0 && habits.every(function (h) {
-    return h.done[key] === true;
-  });
-}
-
-function overallStreak() {
-  let count = 0;
-  const day = new Date();
-  if (!dayComplete(day)) day.setDate(day.getDate() - 1);
-  while (dayComplete(day)) {
-    count++;
-    day.setDate(day.getDate() - 1);
+  function toggle(habit, key) {
+    habit.done[key] = habit.done[key] !== true;
+    save();
+    render();
   }
-  return count;
-}
 
-  function render() {
-  document.getElementById("overall").textContent = "🔥 " + overallStreak() + " day streak";
-    const list = document.getElementById("list");
-    list.innerHTML = "";
-    habits.forEach(function (habit) {
-      const li = document.createElement("li");
+  // ---------- streaks ----------
+  function streak(habit) {
+    let count = 0;
+    const day = new Date();
+    if (habit.done[dateKey(day)] !== true) day.setDate(day.getDate() - 1);
+    while (habit.done[dateKey(day)] === true) {
+      count++;
+      day.setDate(day.getDate() - 1);
+    }
+    return count;
+  }
 
-      const box = document.createElement("input");
-      box.type = "checkbox";
-      box.checked = habit.done[today] === true;
-      box.onchange = function () {
-        habit.done[today] = box.checked;
-        save();
+  function dayComplete(date) {
+    const key = dateKey(date);
+    return habits.length > 0 && habits.every(function (h) { return h.done[key] === true; });
+  }
+
+  function overallStreak() {
+    let count = 0;
+    const day = new Date();
+    if (!dayComplete(day)) day.setDate(day.getDate() - 1);
+    while (dayComplete(day)) {
+      count++;
+      day.setDate(day.getDate() - 1);
+    }
+    return count;
+  }
+
+  // ---------- building blocks ----------
+  function checkBtn(habit, key) {
+    const on = habit.done[key] === true;
+    const b = el("button", "check" + (on ? " on" : ""), on ? "✓" : "");
+    b.setAttribute("aria-label", "Toggle " + habit.name);
+    b.onclick = function () { toggle(habit, key); };
+    return b;
+  }
+
+  function makeGrid(habit) {
+    const mi = monthInfo();
+    const tk = todayKey();
+    const grid = el("div", "grid");
+    for (let d = 1; d <= mi.days; d++) {
+      const date = new Date(mi.y, mi.m, d);
+      const key = dateKey(date);
+      const cell = el("button", "cell" + (habit.done[key] === true ? " done" : "") + (key === tk ? " today" : "") + (key > tk ? " future" : ""));
+      cell.setAttribute("aria-label", habit.name + " on " + key);
+      if (d === 1) cell.style.gridRowStart = date.getDay() + 1;
+      if (key <= tk) cell.onclick = function () { toggle(habit, key); };
+      else cell.disabled = true;
+      grid.appendChild(cell);
+    }
+    return grid;
+  }
+
+  function sectionHead(title, linkText, linkTab) {
+    const head = el("div", "sectionHead");
+    head.append(el("h2", null, title));
+    if (linkText) {
+      const l = el("button", "link", linkText);
+      l.onclick = function () { setTab(linkTab); };
+      head.append(l);
+    }
+    return head;
+  }
+
+  // ---------- screens ----------
+  function renderHome() {
+    const s = $("home");
+    s.replaceChildren();
+    const tk = todayKey();
+    const hour = new Date().getHours();
+    const greet = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+
+    const hero = el("header", "hero");
+    const nameBtn = el("button", "nameBtn", (userName || "Add your name") + " 👋");
+    nameBtn.onclick = function () {
+      const n = prompt("What's your name?", userName);
+      if (n !== null) {
+        userName = n.trim();
+        localStorage.setItem("userName", userName);
         render();
-        };
-
-      li.append(box, " " + habit.name + " 🔥 " + streak(habit));
-      li.appendChild(makeGrid(habit));
-      const del = document.createElement("button");
-        del.textContent = "Delete";
-        del.onclick = function () {
-            if (confirm("Delete " + habit.name + "?")) {
-                habits = habits.filter(function (h) { return h !== habit; });
-        save();
-        render();
-        }
+      }
     };
-        li.appendChild(del);
+    hero.append(
+      el("p", "muted", greet + ","),
+      nameBtn,
+      el("p", "muted", new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }))
+    );
+    s.append(hero);
+
+    // progress ring
+    const total = habits.length;
+    const doneN = habits.filter(function (h) { return h.done[tk] === true; }).length;
+    const pct = total ? Math.round(doneN / total * 100) : 0;
+    const C = 2 * Math.PI * 34;
+    const msg = !total ? "Add a habit to begin." : pct === 100 ? "All done today. Amazing!" : doneN > 0 ? "Keep going!" : "Let's get started.";
+
+    const card = el("div", "card progress");
+    const ringWrap = el("div", "ringWrap");
+    ringWrap.innerHTML =
+      '<svg viewBox="0 0 80 80" class="ring">' +
+      '<circle cx="40" cy="40" r="34" class="track"/>' +
+      '<circle cx="40" cy="40" r="34" class="bar" stroke-dasharray="' + C + '" stroke-dashoffset="' + C * (1 - pct / 100) + '" transform="rotate(-90 40 40)"/>' +
+      '</svg><span class="pct">' + pct + '%</span>';
+    const txt = el("div", "ptext");
+    txt.append(el("h3", null, "Daily progress"), el("p", "muted", doneN + " of " + total + " habits done"), el("p", "muted", msg));
+    card.append(ringWrap, txt);
+    s.append(card);
+
+    // overall streak
+    const sc = el("div", "card streakCard");
+    const stxt = el("div");
+    stxt.append(el("h3", null, overallStreak() + " day streak"), el("p", "muted", "Finish every habit in a day to keep it going"));
+    sc.append(el("span", "flame", "🔥"), stxt);
+    s.append(sc);
+
+    // today's habits
+    s.append(sectionHead("Today's habits", habits.length ? "See all" : "", "habits"));
+    const list = el("div", "card");
+    if (!habits.length) {
+      list.append(el("p", "empty", "No habits yet. Tap the + button to add your first one."));
+    }
+    habits.forEach(function (h) {
+      const row = el("div", "row");
+      const info = el("div", "info");
+      info.append(el("h3", null, h.name), el("p", "muted", "🔥 " + streak(h) + " day streak"));
+      row.append(checkBtn(h, tk), info);
+      list.append(row);
+    });
+    s.append(list);
+  }
+
+  function renderHabits() {
+    const s = $("habitsScreen");
+    s.replaceChildren();
+    const tk = todayKey();
+    const monthName = new Date().toLocaleDateString(undefined, { month: "long", year: "numeric" });
+
+    s.append(el("h1", "title", "My habits"), el("p", "muted sub", habits.length + (habits.length === 1 ? " habit" : " habits") + " · tap a square to fix a day"));
+
+    if (!habits.length) {
+      s.append(el("div", "card empty", "Nothing here yet. Tap the + button to add a habit."));
+    }
+
+    habits.forEach(function (h) {
+      const card = el("div", "card habit");
+
+      const top = el("div", "habitTop");
+      const info = el("div", "info");
+      info.append(el("h3", null, h.name), el("p", "muted", "🔥 " + streak(h) + " day streak"));
+      const del = el("button", "iconBtn", "Delete");
+      del.onclick = function () {
+        if (confirm("Delete " + h.name + " and its history?")) {
+          habits = habits.filter(function (x) { return x !== h; });
+          goals = goals.filter(function (g) { return g.habitId !== h.id; });
+          save();
+          render();
+        }
+      };
+      top.append(checkBtn(h, tk), info, del);
+
+      const mid = el("div", "monthRow");
+      const stat = el("div", "stat");
+      stat.append(el("b", null, String(monthCount(h))), el("span", null, "days this month"));
+      mid.append(makeGrid(h), stat);
+
+      card.append(top, el("p", "monthLbl", monthName), mid);
+      s.append(card);
     });
   }
 
-  document.getElementById("addBtn").onclick = function () {
-    const input = document.getElementById("habitName");
-    if (input.value.trim() === "") return;
+  function renderGoals() {
+    const s = $("goalsScreen");
+    s.replaceChildren();
+    s.append(el("h1", "title", "Goals"), el("p", "muted sub", "Set a monthly target for a habit"));
 
-    habits.push({ name: input.value.trim(), done: {} });
+    if (!goals.length) {
+      s.append(el("div", "card empty", "Goals turn a habit into a target, like “Read 20 days this month”. Tap the + button to set one."));
+    }
+
+    goals.forEach(function (g) {
+      const habit = habits.find(function (h) { return h.id === g.habitId; });
+      if (!habit) return;
+      const count = monthCount(habit);
+      const pct = Math.min(100, Math.round(count / g.target * 100));
+      const reached = count >= g.target;
+
+      const card = el("div", "card goal");
+      const top = el("div", "goalTop");
+      const del = el("button", "iconBtn", "Delete");
+      del.onclick = function () {
+        if (confirm("Delete this goal?")) {
+          goals = goals.filter(function (x) { return x !== g; });
+          save();
+          render();
+        }
+      };
+      top.append(el("h3", null, habit.name + " · " + g.target + " days"), del);
+
+      const meter = el("div", "meter" + (reached ? " full" : ""));
+      const fill = el("i");
+      fill.style.width = pct + "%";
+      meter.append(fill);
+
+      const foot = el("div", "goalFoot");
+      foot.append(
+        el("span", "muted", count + " of " + g.target + " days"),
+        el("span", "muted", reached ? "Goal reached! 🎉" : pct + "%")
+      );
+      card.append(top, meter, foot);
+      s.append(card);
+    });
+  }
+
+  // ---------- navigation ----------
+  function setTab(t) {
+    tab = t;
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function render() {
+    $("home").hidden = tab !== "home";
+    $("habitsScreen").hidden = tab !== "habits";
+    $("goalsScreen").hidden = tab !== "goals";
+    document.querySelectorAll("nav button").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.tab === tab);
+    });
+    $("fab").setAttribute("aria-label", tab === "goals" ? "Add goal" : "Add habit");
+    renderHome();
+    renderHabits();
+    renderGoals();
+  }
+
+  document.querySelectorAll("nav button").forEach(function (b) {
+    b.onclick = function () { setTab(b.dataset.tab); };
+  });
+
+  // ---------- add habit ----------
+  $("fab").onclick = function () {
+    if (tab === "goals") {
+      if (!habits.length) { alert("Add a habit first, then you can set a goal for it."); return; }
+      const sel = $("goalHabit");
+      sel.replaceChildren();
+      habits.forEach(function (h) {
+        const o = el("option", null, h.name);
+        o.value = h.id;
+        sel.append(o);
+      });
+      $("goalDlg").showModal();
+    } else {
+      $("habitName").value = "";
+      $("habitDlg").showModal();
+      $("habitName").focus();
+    }
+  };
+
+  function saveHabit() {
+    const name = $("habitName").value.trim();
+    if (!name) return;
+    habits.push({ id: "h" + Date.now(), name: name, done: {} });
     save();
-    input.value = "";
+    $("habitDlg").close();
+    render();
+  }
+  $("habitSave").onclick = saveHabit;
+  $("habitName").onkeydown = function (e) { if (e.key === "Enter") saveHabit(); };
+  $("habitCancel").onclick = function () { $("habitDlg").close(); };
+
+  // ---------- add goal ----------
+  $("goalSave").onclick = function () {
+    const target = parseInt($("goalTarget").value, 10);
+    if (!target || target < 1 || target > 31) return;
+    goals.push({ id: "g" + Date.now(), habitId: $("goalHabit").value, target: target });
+    save();
+    $("goalDlg").close();
     render();
   };
+  $("goalCancel").onclick = function () { $("goalDlg").close(); };
+
+  // refresh when the app is reopened (new day, new greeting)
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) render(); });
 
   render();
 </script>
 </body>
-
 </html>
