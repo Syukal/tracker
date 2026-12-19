@@ -6,125 +6,146 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Habits">
-<meta name="theme-color" content="#F3F5FC">
+<meta name="theme-color" content="#F6F5F1">
 <title>Habits</title>
+
+<script>
+  // apply a saved theme before the page paints, so there's no flash
+  try {
+    var t = localStorage.getItem("theme");
+    if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+</script>
 
 <style>
   :root {
-    --bg: #F3F5FC; --card: #FFFFFF; --ink: #1B2340; --mute: #8A93A8; --line: #E6EAF5;
-    --accent: #5B5CF0; --accent-soft: #ECECFE; --ok: #22B07D; --cell: #E9ECF6;
-    --shadow: 0 6px 20px rgba(60, 70, 140, .08);
+    --bg: #F6F5F1; --surface: #FFFFFF; --ink: #1C1B19; --mute: #77746B; --line: #E3E0D6;
+    --accent: #2D6A4F; --on-accent: #FFFFFF; --cell: #ECE9DF; --track: #E3E0D6;
+    --serif: ui-serif, "New York", Georgia, "Times New Roman", serif;
+    --sans: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
     color-scheme: light;
   }
+  :root[data-theme="dark"] {
+    --bg: #141413; --surface: #1C1C1A; --ink: #EDEAE3; --mute: #8B877E; --line: #2C2B28;
+    --accent: #62B98F; --on-accent: #10261C; --cell: #262522; --track: #2C2B28;
+    color-scheme: dark;
+  }
   @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0E1226; --card: #171C36; --ink: #EEF0FB; --mute: #8E97B5; --line: #262C4A;
-      --accent: #7C7DFF; --accent-soft: #232857; --ok: #35C998; --cell: #262C4A;
-      --shadow: none;
+    :root:not([data-theme]) {
+      --bg: #141413; --surface: #1C1C1A; --ink: #EDEAE3; --mute: #8B877E; --line: #2C2B28;
+      --accent: #62B98F; --on-accent: #10261C; --cell: #262522; --track: #2C2B28;
       color-scheme: dark;
     }
   }
+
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink); }
-  body {
-    font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
-    padding-top: env(safe-area-inset-top);
-    -webkit-tap-highlight-color: transparent;
-  }
+  body { font-family: var(--sans); padding-top: env(safe-area-inset-top); -webkit-tap-highlight-color: transparent; line-height: 1.35; }
   button { font: inherit; color: inherit; cursor: pointer; }
   h1, h2, h3, p { margin: 0; }
   .muted { color: var(--mute); font-size: 14px; }
-  #app { max-width: 560px; margin: 0 auto; padding: 24px 20px 170px; }
+  #app { max-width: 560px; margin: 0 auto; padding: 28px 22px 180px; }
+  .num { font-variant-numeric: tabular-nums; }
 
-  /* hero */
-  .hero { margin-bottom: 20px; }
-  .hero .muted:first-child { font-size: 16px; }
-  .nameBtn { display: block; border: 0; background: none; padding: 0; margin: 2px 0 6px; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; text-align: left; }
-  .title { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 4px; }
-  .sub { margin-bottom: 20px; }
+  /* headings */
+  .eyebrow { font-size: 13px; color: var(--mute); letter-spacing: .02em; margin-bottom: 18px; }
+  .greet { font-size: 17px; color: var(--mute); }
+  .nameBtn { display: block; border: 0; background: none; padding: 0; margin: 0 0 28px; font-family: var(--serif); font-size: 40px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; text-align: left; }
+  .nameBtn.unset { color: var(--mute); font-weight: 400; font-style: italic; }
+  .title { font-family: var(--serif); font-size: 38px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
+  .sub { margin: 6px 0 26px; }
 
-  /* cards */
-  .card { background: var(--card); border-radius: 22px; padding: 18px; margin-bottom: 14px; box-shadow: var(--shadow); border: 1px solid var(--line); }
-  .progress { display: flex; align-items: center; gap: 18px; }
-  .ringWrap { position: relative; width: 88px; height: 88px; flex: none; }
-  .ring { width: 88px; height: 88px; }
-  .track { fill: none; stroke: var(--accent-soft); stroke-width: 8; }
-  .bar { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset .4s; }
-  .pct { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; font-weight: 800; }
-  .ptext h3 { font-size: 17px; margin-bottom: 4px; }
-  .streakCard { display: flex; align-items: center; gap: 14px; }
-  .flame { font-size: 32px; }
-  .streakCard h3 { font-size: 20px; }
+  /* today block */
+  .label { font-size: 13px; color: var(--mute); margin-bottom: 4px; }
+  .big { display: flex; align-items: baseline; gap: 6px; }
+  .big .n { font-family: var(--serif); font-size: 64px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
+  .big .of { font-family: var(--serif); font-size: 26px; color: var(--mute); }
+  .line { height: 3px; background: var(--track); margin: 14px 0 10px; border-radius: 2px; overflow: hidden; }
+  .line i { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; margin: 26px 0 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .st { padding: 14px 0; }
+  .st + .st { padding-left: 18px; border-left: 1px solid var(--line); }
+  .st b { display: block; font-family: var(--serif); font-size: 30px; font-weight: 600; line-height: 1.1; }
+  .st span { font-size: 13px; color: var(--mute); }
 
-  .sectionHead { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 2px 10px; }
-  .sectionHead h2 { font-size: 18px; }
-  .link { border: 0; background: none; color: var(--accent); font-size: 14px; font-weight: 600; padding: 0; }
+  .sectionHead { display: flex; justify-content: space-between; align-items: baseline; margin: 30px 0 4px; }
+  .sectionHead h2 { font-size: 13px; font-weight: 600; color: var(--mute); letter-spacing: .06em; text-transform: uppercase; }
+  .link { border: 0; background: none; color: var(--ink); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; padding: 0; }
 
-  /* rows & check */
-  .row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-  .row:last-child { border-bottom: 0; }
+  /* ruled list rows */
+  .row { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
   .row .info { flex: 1; min-width: 0; }
-  .row h3, .habit h3 { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row h3 { font-size: 17px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .check {
-    flex: none; width: 40px; height: 40px; border-radius: 50%;
-    border: 2px solid var(--accent); background: transparent; color: #fff; font-size: 20px; line-height: 1;
-    transition: background-color .15s, border-color .15s, transform .1s;
+    flex: none; width: 30px; height: 30px; padding: 0; border-radius: 50%;
+    border: 1.5px solid var(--mute); background: transparent; color: var(--on-accent);
+    display: grid; place-items: center; transition: background-color .12s, border-color .12s;
   }
-  .check:active { transform: scale(.9); }
-  .check.on { background: var(--ok); border-color: var(--ok); }
-  .empty { color: var(--mute); text-align: center; padding: 28px 10px; line-height: 1.5; }
+  .check svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .check.on { background: var(--accent); border-color: var(--accent); }
+  .empty { color: var(--mute); padding: 22px 0; line-height: 1.5; }
 
-  /* habit cards */
+  /* habit blocks */
+  .card { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
   .habitTop { display: flex; align-items: center; gap: 14px; }
   .habitTop .info { flex: 1; min-width: 0; }
-  .iconBtn { border: 0; background: none; color: var(--mute); font-size: 13px; padding: 6px; }
-  .monthLbl { margin: 16px 0 8px; font-size: 13px; font-weight: 600; color: var(--mute); }
+  .habit h3 { font-family: var(--serif); font-size: 21px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .iconBtn { border: 0; background: none; color: var(--mute); font-size: 13px; padding: 6px 0 6px 6px; text-decoration: underline; text-underline-offset: 3px; }
+  .monthLbl { margin: 18px 0 10px; font-size: 13px; color: var(--mute); }
   .monthRow { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
-  .grid { display: grid; grid-template-rows: repeat(7, 22px); grid-auto-columns: 22px; grid-auto-flow: column; gap: 5px; }
-  .cell { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: var(--cell); }
-  .cell.done { background: var(--ok); }
-  .cell.today { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .cell.future { opacity: .45; cursor: default; }
+  .gridWrap { display: flex; gap: 8px; }
+  .dow { display: grid; grid-template-rows: repeat(7, 20px); gap: 4px; font-size: 10px; color: var(--mute); align-items: center; }
+  .grid { display: grid; grid-template-rows: repeat(7, 20px); grid-auto-columns: 20px; grid-auto-flow: column; gap: 4px; }
+  .cell { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 4px; background: var(--cell); }
+  .cell.done { background: var(--accent); }
+  .cell.today { outline: 1.5px solid var(--ink); outline-offset: 1px; }
+  .cell.future { opacity: .4; cursor: default; }
   .stat { text-align: right; }
-  .stat b { display: block; font-size: 34px; line-height: 1; font-weight: 800; color: var(--accent); }
-  .stat span { font-size: 13px; color: var(--mute); }
+  .stat b { display: block; font-family: var(--serif); font-size: 36px; font-weight: 600; line-height: 1; }
+  .stat span { font-size: 12px; color: var(--mute); }
 
   /* goals */
-  .goal h3 { font-size: 16px; font-weight: 600; }
-  .goalTop { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-  .meter { height: 10px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; }
-  .meter i { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width .4s; }
-  .meter.full i { background: var(--ok); }
-  .goalFoot { display: flex; justify-content: space-between; margin-top: 8px; }
+  .goal h3 { font-family: var(--serif); font-size: 20px; font-weight: 600; }
+  .goalTop { display: flex; justify-content: space-between; align-items: baseline; }
+  .goal .line { margin: 14px 0 8px; height: 4px; }
+  .goal .line.full i { background: var(--accent); }
+  .goalFoot { display: flex; justify-content: space-between; }
+  .goalFoot .ok { color: var(--accent); font-weight: 600; }
 
-  /* nav + fab */
+  /* appearance switch */
+  .seg { display: flex; margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg button { flex: 1; padding: 11px 0; border: 0; background: transparent; color: var(--mute); font-size: 15px; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.on { background: var(--ink); color: var(--bg); font-weight: 600; }
+
+  /* nav + add button */
   nav {
     position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around;
-    background: var(--card); border-top: 1px solid var(--line);
+    background: var(--bg); border-top: 1px solid var(--line);
     padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
   }
-  nav button { flex: 1; background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; color: var(--mute); padding: 6px 0; }
-  nav button.active { color: var(--accent); font-weight: 700; }
-  nav svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  nav button { flex: 1; background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--mute); padding: 6px 0; }
+  nav button.active { color: var(--ink); font-weight: 600; }
+  nav svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   #fab {
-    position: fixed; right: 20px; bottom: calc(90px + env(safe-area-inset-bottom));
-    width: 58px; height: 58px; border-radius: 50%; border: 0; background: var(--accent); color: #fff;
-    font-size: 32px; line-height: 1; box-shadow: 0 8px 20px rgba(91, 92, 240, .45);
+    position: fixed; right: 20px; bottom: calc(80px + env(safe-area-inset-bottom));
+    padding: 13px 20px; border: 0; border-radius: 12px; background: var(--ink); color: var(--bg);
+    font-size: 15px; font-weight: 600;
   }
-  #fab:active { transform: scale(.94); }
+  #fab:active { opacity: .85; }
 
   /* dialogs */
-  dialog { width: min(92vw, 400px); border: 0; border-radius: 24px; padding: 22px; background: var(--card); color: var(--ink); }
-  dialog::backdrop { background: rgba(10, 14, 40, .5); }
-  dialog h2 { font-size: 20px; margin-bottom: 14px; }
-  dialog label { display: block; margin: 14px 0 6px; font-size: 14px; color: var(--mute); }
+  dialog { width: min(92vw, 400px); border: 1px solid var(--line); border-radius: 16px; padding: 22px; background: var(--surface); color: var(--ink); }
+  dialog::backdrop { background: rgba(0, 0, 0, .45); }
+  dialog h2 { font-family: var(--serif); font-size: 24px; font-weight: 600; margin-bottom: 8px; }
+  dialog label { display: block; margin: 16px 0 6px; font-size: 13px; color: var(--mute); }
   dialog input, dialog select {
-    width: 100%; padding: 13px; font: inherit; font-size: 17px; color: var(--ink);
-    background: var(--bg); border: 1px solid var(--line); border-radius: 14px;
+    width: 100%; padding: 12px; font: inherit; font-size: 17px; color: var(--ink);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
   }
-  .actions { display: flex; gap: 10px; margin-top: 20px; }
-  .actions button { flex: 1; padding: 13px; border-radius: 14px; border: 1px solid var(--line); background: transparent; font-weight: 600; font-size: 16px; }
-  .actions .primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .actions { display: flex; gap: 10px; margin-top: 22px; }
+  .actions button { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: transparent; font-weight: 600; font-size: 16px; }
+  .actions .primary { background: var(--ink); border-color: var(--ink); color: var(--bg); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>
 </head>
@@ -136,7 +157,7 @@
   <section id="goalsScreen" class="screen" hidden></section>
 </div>
 
-<button id="fab" aria-label="Add">+</button>
+<button id="fab">+ Add habit</button>
 
 <nav>
   <button data-tab="home">
@@ -180,9 +201,9 @@
   let habits = load("habits2", []);
   let goals = load("goals1", []);
   let userName = localStorage.getItem("userName") || "";
+  let theme = localStorage.getItem("theme") || "auto";
   let tab = "home";
 
-  // give older habits an id so goals can point at them
   habits.forEach(function (h) {
     if (!h.id) h.id = "h" + Date.now() + Math.random().toString(36).slice(2, 6);
     if (!h.done) h.done = {};
@@ -194,9 +215,28 @@
   }
   save();
 
+  // ---------- theme ----------
+  const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+  function applyTheme() {
+    const root = document.documentElement;
+    if (theme === "auto") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", theme);
+    const dark = theme === "dark" || (theme === "auto" && darkQuery.matches);
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#141413" : "#F6F5F1");
+  }
+  function setTheme(t) {
+    theme = t;
+    localStorage.setItem("theme", t);
+    applyTheme();
+    render();
+  }
+  darkQuery.addEventListener("change", applyTheme);
+  applyTheme();
+
   // ---------- helpers ----------
   const dateKey = d => d.toLocaleDateString("en-CA");
   const todayKey = () => dateKey(new Date());
+  const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
   function el(tag, cls, text) {
     const e = document.createElement(tag);
@@ -217,6 +257,20 @@
       if (habit.done[dateKey(new Date(mi.y, mi.m, d))] === true) c++;
     }
     return c;
+  }
+
+  // share of possible check-ins completed so far this month
+  function monthRate() {
+    if (!habits.length) return 0;
+    const mi = monthInfo();
+    const elapsed = new Date().getDate();
+    let done = 0;
+    habits.forEach(function (h) {
+      for (let d = 1; d <= elapsed; d++) {
+        if (h.done[dateKey(new Date(mi.y, mi.m, d))] === true) done++;
+      }
+    });
+    return Math.round(done / (habits.length * elapsed) * 100);
   }
 
   function toggle(habit, key) {
@@ -253,10 +307,13 @@
     return count;
   }
 
+  const streakText = h => streak(h) + (streak(h) === 1 ? " day streak" : " day streak");
+
   // ---------- building blocks ----------
   function checkBtn(habit, key) {
     const on = habit.done[key] === true;
-    const b = el("button", "check" + (on ? " on" : ""), on ? "✓" : "");
+    const b = el("button", "check" + (on ? " on" : ""));
+    if (on) b.innerHTML = CHECK;
     b.setAttribute("aria-label", "Toggle " + habit.name);
     b.onclick = function () { toggle(habit, key); };
     return b;
@@ -265,6 +322,11 @@
   function makeGrid(habit) {
     const mi = monthInfo();
     const tk = todayKey();
+    const wrap = el("div", "gridWrap");
+
+    const dow = el("div", "dow");
+    ["S", "M", "T", "W", "T", "F", "S"].forEach(function (l) { dow.append(el("span", null, l)); });
+
     const grid = el("div", "grid");
     for (let d = 1; d <= mi.days; d++) {
       const date = new Date(mi.y, mi.m, d);
@@ -276,7 +338,8 @@
       else cell.disabled = true;
       grid.appendChild(cell);
     }
-    return grid;
+    wrap.append(dow, grid);
+    return wrap;
   }
 
   function sectionHead(title, linkText, linkTab) {
@@ -290,16 +353,23 @@
     return head;
   }
 
+  function stat(value, label) {
+    const d = el("div", "st");
+    d.append(el("b", "num", value), el("span", null, label));
+    return d;
+  }
+
   // ---------- screens ----------
   function renderHome() {
     const s = $("home");
     s.replaceChildren();
     const tk = todayKey();
     const hour = new Date().getHours();
-    const greet = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    const greet = hour < 12 ? "Good morning," : hour < 18 ? "Good afternoon," : "Good evening,";
 
-    const hero = el("header", "hero");
-    const nameBtn = el("button", "nameBtn", (userName || "Add your name") + " 👋");
+    s.append(el("p", "eyebrow", new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })));
+    s.append(el("p", "greet", greet));
+    const nameBtn = el("button", "nameBtn" + (userName ? "" : " unset"), userName || "Add your name");
     nameBtn.onclick = function () {
       const n = prompt("What's your name?", userName);
       if (n !== null) {
@@ -308,53 +378,50 @@
         render();
       }
     };
-    hero.append(
-      el("p", "muted", greet + ","),
-      nameBtn,
-      el("p", "muted", new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }))
-    );
-    s.append(hero);
+    s.append(nameBtn);
 
-    // progress ring
+    // today
     const total = habits.length;
     const doneN = habits.filter(function (h) { return h.done[tk] === true; }).length;
     const pct = total ? Math.round(doneN / total * 100) : 0;
-    const C = 2 * Math.PI * 34;
-    const msg = !total ? "Add a habit to begin." : pct === 100 ? "All done today. Amazing!" : doneN > 0 ? "Keep going!" : "Let's get started.";
+    const msg = !total ? "Add a habit to begin." : pct === 100 ? "Everything done today." : doneN > 0 ? "Keep going." : "Nothing done yet.";
 
-    const card = el("div", "card progress");
-    const ringWrap = el("div", "ringWrap");
-    ringWrap.innerHTML =
-      '<svg viewBox="0 0 80 80" class="ring">' +
-      '<circle cx="40" cy="40" r="34" class="track"/>' +
-      '<circle cx="40" cy="40" r="34" class="bar" stroke-dasharray="' + C + '" stroke-dashoffset="' + C * (1 - pct / 100) + '" transform="rotate(-90 40 40)"/>' +
-      '</svg><span class="pct">' + pct + '%</span>';
-    const txt = el("div", "ptext");
-    txt.append(el("h3", null, "Daily progress"), el("p", "muted", doneN + " of " + total + " habits done"), el("p", "muted", msg));
-    card.append(ringWrap, txt);
-    s.append(card);
+    s.append(el("p", "label", "Today"));
+    const big = el("div", "big num");
+    big.append(el("span", "n", String(doneN)), el("span", "of", "/ " + total));
+    s.append(big);
+    const line = el("div", "line");
+    const fill = el("i");
+    fill.style.width = pct + "%";
+    line.append(fill);
+    s.append(line, el("p", "muted", msg));
 
-    // overall streak
-    const sc = el("div", "card streakCard");
-    const stxt = el("div");
-    stxt.append(el("h3", null, overallStreak() + " day streak"), el("p", "muted", "Finish every habit in a day to keep it going"));
-    sc.append(el("span", "flame", "🔥"), stxt);
-    s.append(sc);
+    const stats = el("div", "stats");
+    stats.append(stat(String(overallStreak()), "day streak"), stat(monthRate() + "%", "done this month"));
+    s.append(stats);
 
     // today's habits
     s.append(sectionHead("Today's habits", habits.length ? "See all" : "", "habits"));
-    const list = el("div", "card");
     if (!habits.length) {
-      list.append(el("p", "empty", "No habits yet. Tap the + button to add your first one."));
+      s.append(el("p", "empty", "No habits yet. Use the button below to add your first one."));
     }
     habits.forEach(function (h) {
       const row = el("div", "row");
       const info = el("div", "info");
-      info.append(el("h3", null, h.name), el("p", "muted", "🔥 " + streak(h) + " day streak"));
+      info.append(el("h3", null, h.name), el("p", "muted num", streakText(h)));
       row.append(checkBtn(h, tk), info);
-      list.append(row);
+      s.append(row);
     });
-    s.append(list);
+
+    // appearance
+    s.append(sectionHead("Appearance"));
+    const seg = el("div", "seg");
+    [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].forEach(function (o) {
+      const b = el("button", theme === o[0] ? "on" : "", o[1]);
+      b.onclick = function () { setTheme(o[0]); };
+      seg.append(b);
+    });
+    s.append(seg);
   }
 
   function renderHabits() {
@@ -363,10 +430,10 @@
     const tk = todayKey();
     const monthName = new Date().toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
-    s.append(el("h1", "title", "My habits"), el("p", "muted sub", habits.length + (habits.length === 1 ? " habit" : " habits") + " · tap a square to fix a day"));
+    s.append(el("h1", "title", "Habits"), el("p", "muted sub", "Tap a square to fix a day you missed."));
 
     if (!habits.length) {
-      s.append(el("div", "card empty", "Nothing here yet. Tap the + button to add a habit."));
+      s.append(el("p", "empty", "Nothing here yet. Use the button below to add a habit."));
     }
 
     habits.forEach(function (h) {
@@ -374,7 +441,7 @@
 
       const top = el("div", "habitTop");
       const info = el("div", "info");
-      info.append(el("h3", null, h.name), el("p", "muted", "🔥 " + streak(h) + " day streak"));
+      info.append(el("h3", null, h.name), el("p", "muted num", streakText(h)));
       const del = el("button", "iconBtn", "Delete");
       del.onclick = function () {
         if (confirm("Delete " + h.name + " and its history?")) {
@@ -387,9 +454,9 @@
       top.append(checkBtn(h, tk), info, del);
 
       const mid = el("div", "monthRow");
-      const stat = el("div", "stat");
-      stat.append(el("b", null, String(monthCount(h))), el("span", null, "days this month"));
-      mid.append(makeGrid(h), stat);
+      const st = el("div", "stat");
+      st.append(el("b", "num", String(monthCount(h))), el("span", null, "days this month"));
+      mid.append(makeGrid(h), st);
 
       card.append(top, el("p", "monthLbl", monthName), mid);
       s.append(card);
@@ -399,10 +466,10 @@
   function renderGoals() {
     const s = $("goalsScreen");
     s.replaceChildren();
-    s.append(el("h1", "title", "Goals"), el("p", "muted sub", "Set a monthly target for a habit"));
+    s.append(el("h1", "title", "Goals"), el("p", "muted sub", "A monthly target for a habit."));
 
     if (!goals.length) {
-      s.append(el("div", "card empty", "Goals turn a habit into a target, like “Read 20 days this month”. Tap the + button to set one."));
+      s.append(el("p", "empty", "A goal turns a habit into a target, like reading 20 days this month. Use the button below to set one."));
     }
 
     goals.forEach(function (g) {
@@ -422,19 +489,19 @@
           render();
         }
       };
-      top.append(el("h3", null, habit.name + " · " + g.target + " days"), del);
+      top.append(el("h3", null, habit.name + ", " + g.target + " days"), del);
 
-      const meter = el("div", "meter" + (reached ? " full" : ""));
+      const line = el("div", "line" + (reached ? " full" : ""));
       const fill = el("i");
       fill.style.width = pct + "%";
-      meter.append(fill);
+      line.append(fill);
 
-      const foot = el("div", "goalFoot");
+      const foot = el("div", "goalFoot muted num");
       foot.append(
-        el("span", "muted", count + " of " + g.target + " days"),
-        el("span", "muted", reached ? "Goal reached! 🎉" : pct + "%")
+        el("span", null, count + " of " + g.target + " days"),
+        el("span", reached ? "ok" : "", reached ? "Goal reached" : pct + "%")
       );
-      card.append(top, meter, foot);
+      card.append(top, line, foot);
       s.append(card);
     });
   }
@@ -453,7 +520,7 @@
     document.querySelectorAll("nav button").forEach(function (b) {
       b.classList.toggle("active", b.dataset.tab === tab);
     });
-    $("fab").setAttribute("aria-label", tab === "goals" ? "Add goal" : "Add habit");
+    $("fab").textContent = tab === "goals" ? "+ Add goal" : "+ Add habit";
     renderHome();
     renderHabits();
     renderGoals();
@@ -463,7 +530,7 @@
     b.onclick = function () { setTab(b.dataset.tab); };
   });
 
-  // ---------- add habit ----------
+  // ---------- add habit / goal ----------
   $("fab").onclick = function () {
     if (tab === "goals") {
       if (!habits.length) { alert("Add a habit first, then you can set a goal for it."); return; }
@@ -494,7 +561,6 @@
   $("habitName").onkeydown = function (e) { if (e.key === "Enter") saveHabit(); };
   $("habitCancel").onclick = function () { $("habitDlg").close(); };
 
-  // ---------- add goal ----------
   $("goalSave").onclick = function () {
     const target = parseInt($("goalTarget").value, 10);
     if (!target || target < 1 || target > 31) return;
