@@ -147,6 +147,9 @@
   .actions button { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: transparent; font-weight: 600; font-size: 16px; }
   .actions .primary { background: var(--ink); border-color: var(--ink); color: var(--bg); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .prioSel { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; }
+  .row.done h3 { text-decoration: line-through; color: var(--mute); }
 </style>
 </head>
 
@@ -155,6 +158,7 @@
   <section id="home" class="screen"></section>
   <section id="habitsScreen" class="screen" hidden></section>
   <section id="goalsScreen" class="screen" hidden></section>
+  <section id="tasksScreen" class="screen" hidden></section>
 </div>
 
 <button id="fab">+ Add habit</button>
@@ -163,9 +167,15 @@
   <button data-tab="home">
     <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home
   </button>
+
   <button data-tab="habits">
     <svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>Habits
   </button>
+
+  <button data-tab="tasks">
+  <svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>Tasks
+  </button>
+
   <button data-tab="goals">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>Goals
   </button>
@@ -192,6 +202,22 @@
   </div>
 </dialog>
 
+<dialog id="taskDlg">
+  <h2>New task</h2>
+  <input id="taskTitle" type="text" maxlength="80" placeholder="e.g. Call the dentist" autocomplete="off">
+  <label for="taskPrio">Priority</label>
+  <select id="taskPrio">
+    <option value="high">High</option>
+    <option value="medium">Medium</option>
+    <option value="low">Low</option>
+    <option value="none" selected>No priority</option>
+  </select>
+  <div class="actions">
+    <button id="taskCancel">Cancel</button>
+    <button id="taskSave" class="primary">Save</button>
+  </div>
+</dialog>
+
 <script>
   // ---------- storage ----------
   const $ = id => document.getElementById(id);
@@ -200,6 +226,7 @@
   }
   let habits = load("habits2", []);
   let goals = load("goals1", []);
+  let tasks = load("tasks1", []);
   let userName = localStorage.getItem("userName") || "";
   let theme = localStorage.getItem("theme") || "auto";
   let tab = "home";
@@ -212,6 +239,7 @@
   function save() {
     localStorage.setItem("habits2", JSON.stringify(habits));
     localStorage.setItem("goals1", JSON.stringify(goals));
+    localStorage.setItem("tasks1", JSON.stringify(tasks));
   }
   save();
 
@@ -506,6 +534,58 @@
     });
   }
 
+  const PRIOS = [["high", "High"], ["medium", "Medium"], ["low", "Low"], ["none", "No priority"]];
+
+function renderTasks() {
+  const s = $("tasksScreen");
+  s.replaceChildren();
+  s.append(el("h1", "title", "Tasks"), el("p", "muted sub", "Change a task's priority to move it."));
+
+  if (!tasks.length) {
+    s.append(el("p", "empty", "No tasks yet. Use the button below to add one."));
+  }
+
+  PRIOS.forEach(function (p) {
+    const group = tasks
+      .filter(function (t) { return t.priority === p[0]; })
+      .sort(function (a, b) { return a.done - b.done; });   // unfinished first
+    if (!group.length) return;
+
+    s.append(sectionHead(p[1] + " · " + group.length));
+
+    group.forEach(function (t) {
+      const row = el("div", "row" + (t.done ? " done" : ""));
+
+      const check = el("button", "check" + (t.done ? " on" : ""));
+      if (t.done) check.innerHTML = CHECK;
+      check.setAttribute("aria-label", "Toggle " + t.title);
+      check.onclick = function () { t.done = !t.done; save(); render(); };
+
+      const info = el("div", "info");
+      info.append(el("h3", null, t.title));
+
+      const sel = el("select", "prioSel");
+      PRIOS.forEach(function (o) {
+        const opt = el("option", null, o[1]);
+        opt.value = o[0];
+        if (o[0] === t.priority) opt.selected = true;
+        sel.append(opt);
+      });
+      sel.onchange = function () { t.priority = sel.value; save(); render(); };
+
+      const del = el("button", "iconBtn", "Delete");
+      del.onclick = function () {
+        tasks = tasks.filter(function (x) { return x !== t; });
+        save();
+        render();
+      };
+
+      row.append(check, info, sel, del);
+      s.append(row);
+    });
+  });
+}
+
   // ---------- navigation ----------
   function setTab(t) {
     tab = t;
@@ -517,11 +597,11 @@
     $("home").hidden = tab !== "home";
     $("habitsScreen").hidden = tab !== "habits";
     $("goalsScreen").hidden = tab !== "goals";
+    $("tasksScreen").hidden = tab !== "tasks";
     document.querySelectorAll("nav button").forEach(function (b) {
       b.classList.toggle("active", b.dataset.tab === tab);
     });
-    $("fab").textContent = tab === "goals" ? "+ Add goal" : "+ Add habit";
-    renderHome();
+    $("fab").textContent = tab === "goals" ? "+ Add goal" : tab === "tasks" ? "+ Add task" : "+ Add habit";    renderHome();
     renderHabits();
     renderGoals();
   }
@@ -533,6 +613,13 @@
   // ---------- add habit / goal ----------
   $("fab").onclick = function () {
     if (tab === "goals") {
+      if (tab === "tasks") {
+      $("taskTitle").value = "";
+      $("taskPrio").value = "none";
+      $("taskDlg").showModal();
+      $("taskTitle").focus();
+        return;
+      }
       if (!habits.length) { alert("Add a habit first, then you can set a goal for it."); return; }
       const sel = $("goalHabit");
       sel.replaceChildren();
@@ -570,6 +657,18 @@
     render();
   };
   $("goalCancel").onclick = function () { $("goalDlg").close(); };
+
+  function saveTask() {
+  const title = $("taskTitle").value.trim();
+  if (!title) return;
+  tasks.push({ id: "t" + Date.now(), title: title, priority: $("taskPrio").value, done: false });
+  save();
+  $("taskDlg").close();
+  render();
+}
+$("taskSave").onclick = saveTask;
+$("taskTitle").onkeydown = function (e) { if (e.key === "Enter") saveTask(); };
+$("taskCancel").onclick = function () { $("taskDlg").close(); };
 
   // refresh when the app is reopened (new day, new greeting)
   document.addEventListener("visibilitychange", function () { if (!document.hidden) render(); });
