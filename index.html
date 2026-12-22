@@ -601,9 +601,11 @@ function renderTasks() {
     document.querySelectorAll("nav button").forEach(function (b) {
       b.classList.toggle("active", b.dataset.tab === tab);
     });
-    $("fab").textContent = tab === "goals" ? "+ Add goal" : tab === "tasks" ? "+ Add task" : "+ Add habit";    renderHome();
+    $("fab").textContent = tab === "goals" ? "+ Add goal" : tab === "tasks" ? "+ Add task" : "+ Add habit";    
+    renderHome();
     renderHabits();
     renderGoals();
+    renderTasks();
   }
 
   document.querySelectorAll("nav button").forEach(function (b) {
@@ -612,14 +614,14 @@ function renderTasks() {
 
   // ---------- add habit / goal ----------
   $("fab").onclick = function () {
-    if (tab === "goals") {
-      if (tab === "tasks") {
+    if (tab === "tasks") {
       $("taskTitle").value = "";
       $("taskPrio").value = "none";
       $("taskDlg").showModal();
       $("taskTitle").focus();
         return;
       }
+    if (tab === "goals") {
       if (!habits.length) { alert("Add a habit first, then you can set a goal for it."); return; }
       const sel = $("goalHabit");
       sel.replaceChildren();
