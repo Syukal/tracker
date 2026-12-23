@@ -536,34 +536,35 @@
 
   const PRIOS = [["high", "High"], ["medium", "Medium"], ["low", "Low"], ["none", "No priority"]];
 
-function renderTasks() {
-  const s = $("tasksScreen");
-  s.replaceChildren();
-  s.append(el("h1", "title", "Tasks"), el("p", "muted sub", "Change a task's priority to move it."));
-
-  if (!tasks.length) {
-    s.append(el("p", "empty", "No tasks yet. Use the button below to add one."));
+  function doneLabel(t) {
+    const prio = PRIOS.find(function (o) { return o[0] === t.priority; })[1];
+    if (!t.doneAt) return prio + " · Done";
+    const d = new Date(t.doneAt);
+    const day = d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+    const time = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    return prio + " · Done " + day + ", " + time;
   }
 
-  PRIOS.forEach(function (p) {
-    const group = tasks
-      .filter(function (t) { return t.priority === p[0]; })
-      .sort(function (a, b) { return a.done - b.done; });   // unfinished first
-    if (!group.length) return;
+  function taskRow(t, ended) {
+    const row = el("div", "row" + (ended ? " done" : ""));
 
-    s.append(sectionHead(p[1] + " · " + group.length));
+    const check = el("button", "check" + (t.done ? " on" : ""));
+    if (t.done) check.innerHTML = CHECK;
+    check.setAttribute("aria-label", "Toggle " + t.title);
+    check.onclick = function () {
+      t.done = !t.done;
+      if (t.done) t.doneAt = Date.now();
+      else delete t.doneAt;
+      save();
+      render();
+    };
 
-    group.forEach(function (t) {
-      const row = el("div", "row" + (t.done ? " done" : ""));
+    const info = el("div", "info");
+    info.append(el("h3", null, t.title));
+    if (ended) info.append(el("p", "muted num", doneLabel(t)));
+    row.append(check, info);
 
-      const check = el("button", "check" + (t.done ? " on" : ""));
-      if (t.done) check.innerHTML = CHECK;
-      check.setAttribute("aria-label", "Toggle " + t.title);
-      check.onclick = function () { t.done = !t.done; save(); render(); };
-
-      const info = el("div", "info");
-      info.append(el("h3", null, t.title));
-
+    if (!ended) {
       const sel = el("select", "prioSel");
       PRIOS.forEach(function (o) {
         const opt = el("option", null, o[1]);
@@ -572,19 +573,45 @@ function renderTasks() {
         sel.append(opt);
       });
       sel.onchange = function () { t.priority = sel.value; save(); render(); };
+      row.append(sel);
+    }
 
-      const del = el("button", "iconBtn", "Delete");
-      del.onclick = function () {
-        tasks = tasks.filter(function (x) { return x !== t; });
-        save();
-        render();
-      };
+    const del = el("button", "iconBtn", "Delete");
+    del.onclick = function () {
+      tasks = tasks.filter(function (x) { return x !== t; });
+      save();
+      render();
+    };
+    row.append(del);
+    return row;
+  }
 
-      row.append(check, info, sel, del);
-      s.append(row);
+  function renderTasks() {
+    const s = $("tasksScreen");
+    s.replaceChildren();
+    s.append(el("h1", "title", "Tasks"), el("p", "muted sub", "Change a task's priority to move it."));
+
+    if (!tasks.length) {
+      s.append(el("p", "empty", "No tasks yet. Use the button below to add one."));
+    }
+
+    const open = tasks.filter(function (t) { return !t.done; });
+    const ended = tasks
+      .filter(function (t) { return t.done; })
+      .sort(function (a, b) { return (b.doneAt || 0) - (a.doneAt || 0); });   // newest first
+
+    PRIOS.forEach(function (p) {
+      const group = open.filter(function (t) { return t.priority === p[0]; });
+      if (!group.length) return;
+      s.append(sectionHead(p[1] + " · " + group.length));
+      group.forEach(function (t) { s.append(taskRow(t, false)); });
     });
-  });
-}
+
+    if (ended.length) {
+      s.append(sectionHead("Ended · " + ended.length));
+      ended.forEach(function (t) { s.append(taskRow(t, true)); });
+    }
+  }
 
   // ---------- navigation ----------
   function setTab(t) {
